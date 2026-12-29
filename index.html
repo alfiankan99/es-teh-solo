@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Puri Park View in 3D: towers BA, BB and BC</title>
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <aside>
+    <h1>Puri Park View</h1>
+    <p class="muted">Towers BA, BB and BC. Meruya Utara, Kembangan, West Jakarta.</p>
+
+    <section>
+      <h2>Find your unit</h2>
+      <form id="find">
+        <label for="unit">Tower, floor and unit</label>
+        <div><input id="unit" placeholder="BB-18-05" autocomplete="off" aria-describedby="error"><button class="main">Find</button></div>
+        <p id="error" role="alert"></p>
+      </form>
+      <div id="result" hidden>
+        <p id="name" aria-live="polite"></p>
+        <dl>
+          <dt>Faces</dt><dd id="facing"></dd>
+          <dt>Height above ground</dt><dd id="height"></dd>
+          <dt>Morning sun</dt><dd id="morning"></dd>
+          <dt>Afternoon sun</dt><dd id="afternoon"></dd>
+        </dl>
+        <div class="buttons"><button id="view" class="main">View from here</button><button id="outside">From outside</button></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Flood simulation</h2>
+      <div class="buttons" role="group" aria-label="Scenarios">
+        <button data-debit="20" data-rain="0">Normal</button><button data-debit="230" data-rain="60">Heavy rain</button><button data-debit="500" data-rain="120">Major flood</button>
+      </div>
+      <div class="row"><label for="debit">River flow (debit)</label><output id="debitNow" for="debit"></output></div>
+      <input id="debit" type="range" min="5" max="600" step="5" value="20">
+      <p class="muted">The banks overflow at about 170 m³/s.</p>
+      <div class="row"><label for="rainfall">Rain falling here</label><output id="rainNow" for="rainfall"></output></div>
+      <input id="rainfall" type="range" min="0" max="150" step="5" value="0">
+      <dl>
+        <dt>River level</dt><dd id="river"></dd>
+        <dt>Water around the towers</dt><dd id="deep"></dd>
+        <dt>Area under water</dt><dd id="area"></dd>
+        <dt>Time simulated</dt><dd id="elapsed"></dd>
+      </dl>
+      <button id="clear">Clear the water</button>
+      <p class="muted note">One second here is two minutes in reality. This is an illustration, not a flood forecast.</p>
+    </section>
+
+    <section>
+      <h2>Sun and shade</h2>
+      <label for="day">Date</label>
+      <input id="day" type="date" required>
+      <div class="row"><label for="time">Time in Jakarta</label><span id="clock"></span></div>
+      <input id="time" type="range" min="330" max="1110" step="10" value="540">
+      <p id="sun" class="muted"></p>
+    </section>
+
+    <section>
+      <h2>Movement</h2>
+      <label class="check"><input id="play" type="checkbox"> Run traffic, water and rain</label>
+      <p id="traffic" class="muted"></p>
+    </section>
+
+    <section>
+      <button id="estate">Show whole estate</button>
+    </section>
+
+    <section class="muted">
+      <p>Independent project, not affiliated with the developer. Outlines, floor counts, roads and ground cover come from OpenStreetMap. Tower letters, unit numbers, heights and facade details are estimated. Trees and parked cars are illustrative. Sun hours assume a clear sky and count shade from the nearby towers only. Traffic is simulated, not live: busiest around 07:30 and 17:30. The river is Kali Pesanggrahan. The flood model uses smoothed open elevation data (Tilezen terrain tiles) with an estimated channel, drain capacity and land slope, tuned to the 30 cm reported on Jalan Pesanggrahan in March 2025.</p>
+    </section>
+  </aside>
+  <main id="stage"><div id="map"></div><canvas id="rain" aria-hidden="true"></canvas><div id="labels" aria-hidden="true"></div>
+    <div id="controls"><button id="left" aria-label="Rotate left">⟲</button><button id="right" aria-label="Rotate right">⟳</button><span>Drag to rotate, scroll or pinch to zoom, right-drag to move</span></div>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

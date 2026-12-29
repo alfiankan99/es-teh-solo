@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Siaga Barat: 3D storyboard</title>
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <main id="room"><div id="stage"><canvas id="view"></canvas><div id="hud" lang="id"></div></div></main>
+  <section id="review" aria-label="Storyboard review">
+    <nav id="strip" aria-label="Frames"></nav>
+    <div aria-live="polite"><h2><span id="count"></span><span id="title"></span></h2><p id="note"></p><p id="why"></p></div>
+    <fieldset>
+      <legend>Your review of this frame</legend>
+      <label><input type="radio" name="mark" value="Keep"> Keep</label><label><input type="radio" name="mark" value="Change"> Change</label><label><input type="radio" name="mark" value="Remove"> Remove</label>
+      <textarea id="comment" rows="2" aria-label="Comment on this frame" placeholder="What should change?"></textarea>
+    </fieldset>
+    <div class="go"><button id="prev">Back</button><button id="next">Next</button><button id="full">Full screen</button><button id="copy">Copy my review</button><output id="done"></output></div>
+  </section>
+  <script type="module" src="/src/storyboard/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+[
+  {"name":"Stasiun Rawa Buaya","kind":"stasiun","buyers":125,"rent":1500000,"at":[-3745.4,3363.7],"out":[0.174,-0.985],"dine":true,"low":null},
+  {"name":"Stasiun Taman Kota","kind":"stasiun","buyers":115,"rent":1300000,"at":[51.7,3783],"out":[-0.956,0.293],"dine":true,"low":["Kedaung Kali Angke",0.887]},
+  {"name":"Stasiun Bojong Indah","kind":"stasiun","buyers":100,"rent":1050000,"at":[-2275.3,3565.1],"out":[-0.342,0.94],"dine":true,"low":["Rawa Buaya",0.667]},
+  {"name":"Pasar Jaya Cengkareng","kind":"pasar","buyers":135,"rent":1700000,"at":[-3056.2,4597],"out":[0.04,-0.999],"dine":true,"low":null},
+  {"name":"Pasar Alam Kapuk","kind":"pasar","buyers":110,"rent":900000,"at":[-1203.8,6549.8],"out":[0.701,-0.713],"dine":false,"low":null},
+  {"name":"Pasar Sentra","kind":"pasar","buyers":120,"rent":950000,"at":[-3164.4,4209.5],"out":[0.98,-0.197],"dine":true,"low":["Rawa Buaya",0.268]},
+  {"name":"SMA Negeri 96","kind":"sekolah","buyers":95,"rent":700000,"at":[-1896.3,5113.1],"out":[1,0],"dine":false,"low":null},
+  {"name":"Sekolah Trinitas","kind":"sekolah","buyers":95,"rent":500000,"at":[-1669.3,3029.3],"out":[-0.987,-0.158],"dine":false,"low":["Rawa Buaya",0.787]},
+  {"name":"SMK Negeri 53","kind":"sekolah","buyers":90,"rent":650000,"at":[-3463.4,6717.2],"out":[0.292,0.956],"dine":false,"low":null},
+  {"name":"Kampus ITPLN","kind":"kampus","buyers":120,"rent":450000,"at":[-3232.3,2746.4],"out":[-0.984,-0.18],"dine":false,"low":null},
+  {"name":"Kampus Gunadarma","kind":"kampus","buyers":105,"rent":1050000,"at":[-2581.1,6507.8],"out":[0.962,-0.273],"dine":true,"low":null},
+  {"name":"RSUD Cengkareng","kind":"rumah sakit","buyers":110,"rent":1300000,"at":[-2397.2,5463.1],"out":[0.006,1],"dine":true,"low":null},
+  {"name":"Mall Taman Palem","kind":"mal","buyers":150,"rent":2800000,"at":[-2621.4,5917.5],"out":[-1,0.016],"dine":true,"low":null},
+  {"name":"Samsat Jakarta Barat","kind":"kantor","buyers":105,"rent":1200000,"at":[-1979.6,4490.3],"out":[0.404,-0.915],"dine":true,"low":null},
+  {"name":"Stadion Cendrawasih","kind":"olahraga","buyers":80,"rent":550000,"at":[-3894.1,5465.8],"out":[-0.437,0.9],"dine":false,"low":null},
+  {"name":"Perumahan Casa Jardin","kind":"perumahan","buyers":75,"rent":450000,"at":[-407.3,4337.6],"out":[0.339,-0.941],"dine":false,"low":null},
+  {"name":"Permukiman Kapuk","kind":"perumahan","buyers":90,"rent":350000,"at":[389.1,5817.7],"out":[0.559,0.829],"dine":false,"low":["Kapuk",0.205]},
+  {"name":"Gudang Prima Centre","kind":"pabrik","buyers":115,"rent":600000,"at":[625.6,4409],"out":[0.895,-0.445],"dine":false,"low":["Kedaung Kali Angke",0.311]}
+]
