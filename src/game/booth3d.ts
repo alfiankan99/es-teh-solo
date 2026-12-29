@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { box, person, put, rod, type Person } from '../storyboard/kit.ts'
 import * as relief from './relief.ts'
-import { SPOTS, onStep, openHour, problem, queue, staffed, type Booth, type Game } from './shop.ts'
+import { RESTING, SPOTS, onStep, openHour, problem, queue, staffed, type Booth, type Game } from './shop.ts'
 import { carry, cup, serve, setPrice, stand, type Cup, type Stand } from './stand.ts'
 
 // The booths in the street, their sellers and their buyers. Models are y up and face +x, which is the road.
@@ -157,7 +157,7 @@ export function update(g: Game, t: number, dt: number, close: boolean, seen: (x:
     if (key !== q.key) { q.key = key; rebuild(q, b, work); q.cups = b?.cups ?? 0; changed = true }
     q.worker?.pose('work', t)
     if (!b || work) return
-    const idle = problem(g, b), open = openHour(g.t) && staffed(g, b) && !b.flooded && !b.closed
+    const idle = problem(g, b), open = openHour(g.t) && staffed(g, b) && !b.flooded && !b.closed && idle !== RESTING
     if (q.price !== b.price) setPrice(q.stand!, (q.price = b.price))
     q.shut!.visible = !openHour(g.t) || !!idle
     if (far < 120) people(q, b, t, dt, time, open); else { if (q.people.size || q.away.length) clear(q); q.cups = b.cups; q.stand!.seller.visible = open }

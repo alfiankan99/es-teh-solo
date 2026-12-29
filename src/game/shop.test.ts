@@ -98,5 +98,21 @@ test('a game saved before serving times can go on', () => {
   const g = until(shop(), 1), b = g.booths[0] as Partial<G.Booth>; delete b.line; delete b.cup; delete b.gear; delete b.seen
   assert.ok(cups(until(G.mend(g), 2, { each: keep(0.7) })) > 0)
 })
+test('ice comes in parts at the chosen hours, the rest as usual', () => {
+  const g = shop(), b = g.booths[0]; g.t = 10 * 3600; b.ice = [6, 12, 15]
+  assert.equal(G.order(g, b, 1, { teh: 50, gula: 0, es: 100, cup: 0 }), '')
+  assert.deepEqual(b.orders.map((o) => [o.at / 3600, o.items.teh, o.items.es]), [[12, 50, 0], [30, 0, 33], [12, 0, 33], [15, 0, 34]])
+  g.t = 11 * 3600; until(g, 13 / 24); assert.equal(b.orders.length, 2)
+})
+test('the automatic door costs a million, keeps the hours, and spares buyers an empty booth', () => {
+  const g = shop(), b = g.booths[0]; g.money = 5e5; assert.match(G.automate(g, b), /Uang kurang/); g.money = 1.5e6
+  assert.equal(G.automate(g, b), ''); assert.equal(g.money, 5e5); assert.notEqual(G.automate(g, b), '')
+  G.setHours(b, 'open', 3); G.setHours(b, 'close', -30); assert.deepEqual(b.keeper, { open: 10, close: 11 }); G.setHours(b, 'close', 5); G.setHours(b, 'open', -20); G.setHours(b, 'open', 3)
+  until(g, 9.9 / 24); assert.equal(b.cups + b.today.lost, 0); assert.equal(G.problem(g, b), G.RESTING)
+  until(g, 15.9 / 24, { each: keep(0.7) }); assert.ok(b.cups > 0)
+  until(g, 16.1 / 24); assert.equal(G.problem(g, b), G.RESTING)
+  const lost = b.today.lost, rating = b.rating; g.t = 12 * 3600; b.stock.gula = 0
+  until(g, 15 / 24); assert.equal(b.today.lost, lost); assert.equal(b.rating, rating); assert.ok(g.news.some((n) => n.text.includes('tutup otomatis')))
+})
 test('dine-in only fits on a large place', () => { const i = G.SPOTS.findIndex((s) => !s.dine), g = shop(1, i), b = g.booths[0]; g.money = 1e8; b.level = 1; assert.match(G.upgrade(g, b), /kecil/) })
 test('every place is on dry land next to a road and has its own hours', () => { for (const s of G.SPOTS) { assert.ok(G.KINDS[s.kind].hours.length === G.CLOSE - G.OPEN); assert.ok(s.rent > 0 && s.buyers > 0); if (s.low) assert.ok(M.DISTRICTS[s.low[0]]) } })

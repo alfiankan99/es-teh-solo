@@ -9,8 +9,8 @@ You start on Monday 1 March 2027 with Rp5,000,000. Rent a place in Cengkareng, b
 - **Places:** 18 real places (`spots.json`, positions from OpenStreetMap). Each has its own rent, busy hours, weekend, price sense and flood risk.
 - **Buyers:** place × hour × weekend × heat × rain × price × rating × promotion × booth size, with chance on top. People leave when the queue is long or the stock is empty, and that lowers the rating.
 - **Serving time:** a cup takes 3 minutes alone in a small booth, less with an employee, a bigger booth, or bought equipment (cup rack, large tap, automatic sealer). Every buyer has their own patience. They leave when the line is too long or the wait is over, and the rating drops. The money changes at the moment the cup is handed over.
-- **Open or closed:** "Tutup toko" closes a shop until "Buka toko".
-- **Stock:** tea, sugar, ice and cups from three suppliers with their own price, quality and delivery time. Ice melts. A daily order can be set.
+- **Open or closed:** "Tutup toko" closes a shop until "Buka toko". The automatic door (Rp1,000,000 a booth) keeps chosen hours and closes while something is sold out.
+- **Stock:** tea, sugar, ice and cups from three suppliers with their own price, quality and delivery time. Ice melts, so it can be brought in parts at chosen hours. A daily order can be set.
 - **Tools:** sealer, tea dispenser and ice box wear out and break. Repair is cheap, new lasts longer.
 - **Promotion:** three kinds with a chance result that fades over days.
 - **Booths:** small, medium, dine-in. One employee per booth. Every booth the player does not run needs one.

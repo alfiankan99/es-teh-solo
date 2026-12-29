@@ -38,6 +38,10 @@ export const GEAR = [
   { name: 'Keran teh besar', price: 450000, time: 0.85, note: 'Teh mengalir lebih deras' },
   { name: 'Sealer otomatis', price: 850000, time: 0.75, note: 'Menyegel tanpa menarik tuas' },
 ]
+/** Opens and closes the booth at the chosen hours, and closes it while something is sold out. */
+export const KEEPER = 1e6
+export const RESTING = 'Tutup otomatis'
+export const ICE_HOURS = [6, 9, 12, 15, 18]
 const TEAM = 0.58 // serving time left when two people work
 export const DT = 5 // game seconds in one step of the shops, a part of M.DT
 export const WALK = 240 // game seconds a buyer is on the way, so the street can show them coming
@@ -66,7 +70,7 @@ export interface Order { supplier: number; items: Stock; quality: number; at: nu
 export interface Buyer { id: number; at: number; until: number }
 export interface Booth {
   spot: number; level: number; price: number; closed: boolean; stock: Stock; quality: Stock; tools: Tool[]; hired: boolean
-  rating: number; line: Buyer[]; seen: number; cup: { from: number; to: number } | null /* being made for line[0] */; gear: boolean[]; orders: Order[]; auto: { supplier: number; amount: number } | null
+  rating: number; line: Buyer[]; seen: number; cup: { from: number; to: number } | null /* being made for line[0] */; gear: boolean[]; keeper: { open: number; close: number } | null; ice: number[] /* hours at which ice is brought; none: with the rest */; orders: Order[]; auto: { supplier: number; amount: number } | null
   promos: { kind: number; boost: number; from: number; until: number }[]; tired: number[]
   rentDue: number; until: number /* rebuilding until then */; flooded: boolean; empty: boolean; spent: number
   today: { cups: number; lost: number; left: number /* part of `lost`: waited too long */; sales: number }; cups: number
@@ -95,11 +99,15 @@ export const staffed = (g: Game, b: Booth) => b.hired || g.me === b.spot
 export const portions = (b: Booth) => Math.floor(Math.min(...ITEMS.map((k) => b.stock[k])))
 export const quality = (b: Booth) => ITEMS.reduce((a, k) => a + TASTE[k] * b.quality[k], 0)
 export const openHour = (t: number) => { const h = (t / 3600) % 24; return h >= OPEN && h < CLOSE }
+const within = ({ open, close }: { open: number; close: number }, t: number) => { const h = (t / 3600) % 24; return h >= open && h < close }
+/** The hour a closed booth opens again, as shown on the sign. */
+export const opens = (b: Booth) => `${String(b.keeper?.open ?? OPEN).padStart(2, '0')}.00`
 /** Why the booth is not selling, or ''. */
 export function problem(g: Game, b: Booth): string {
   if (b.until > g.t) return 'Sedang dibangun'
   if (b.flooded) return 'Kebanjiran'
   if (b.closed) return 'Ditutup'
+  if (b.keeper && openHour(g.t) && !within(b.keeper, g.t)) return RESTING
   if (!staffed(g, b)) return 'Tidak ada penjaga'
   if (b.tools[1].broken) return b.tools[1].done ? 'Dispenser diperbaiki' : 'Dispenser rusak'
   if (portions(b) < 1) return 'Bahan habis'
@@ -114,7 +122,7 @@ export const onStep = (t: number) => Math.ceil(t / DT) * DT
 /** Fill in what a game saved by an older version does not have. */
 export function mend(g: Game) {
   for (const p of g.book) p.left ??= 0
-  for (const b of g.booths) { b.line ??= []; b.seen ??= 0; b.cup ??= null; b.gear ??= GEAR.map(() => false); b.today.left ??= 0 }
+  for (const b of g.booths) { b.line ??= []; b.seen ??= 0; b.cup ??= null; b.gear ??= GEAR.map(() => false); b.keeper ??= null; b.ice ??= []; b.today.left ??= 0 }
   return g
 }
 export const boost = (g: Game, b: Booth) => b.promos.reduce((a, p) => a + p.boost * Math.max(0, (p.until - g.t) / (p.until - p.from)), 0)
@@ -198,16 +206,17 @@ export function tick(g: Game, days: Day[], depth: (district: string) => number) 
     b.stock.es *= 1 - ((b.tools[2].broken ? 0.4 : level.melt) * DT) / 3600
     if (b.stock.es < 1) b.stock.es = 0
     // buyers
-    const why = problem(g, b), rate = (demand(g, b, days) * DT) / 3600
-    if (why && why !== 'Bahan habis') nobody(b)
+    const why = problem(g, b)
+    if (why === 'Bahan habis' && openHour(g.t) && !b.empty) { b.empty = true; tell(g, `Bahan habis di ${nameOf(b)}`, `Tidak ada ${lack(b).join(', ')}. ${b.keeper ? 'Booth tutup otomatis sampai bahan datang.' : 'Pembeli pulang kecewa.'}`, 'bad', b.spot) }
+    const rate = (demand(g, b, days) * DT) / 3600
+    if (why && (b.keeper || why !== 'Bahan habis')) nobody(b)
     else {
       let come = 0
       for (let p = Math.exp(-rate), sum = p, r = roll(g); r > sum && come < 30; ) { come++; p *= rate / come; sum += p } // Poisson
       for (; come > 0; come--) b.line.push({ id: b.seen++, at: g.t + WALK, until: 0 })
       serve(g, b, book, !!why)
-      if (why && openHour(g.t) && !b.empty) { b.empty = true; tell(g, `Bahan habis di ${nameOf(b)}`, `Tidak ada ${lack(b).join(', ')}. Pembeli pulang kecewa.`, 'bad', b.spot) }
     }
-    if (sharp && hour === 4 && b.auto) { const { supplier, amount } = b.auto, items = needs(b, supplier, amount); if (sum(items)) { const no = order(g, b, supplier, items); if (no) tell(g, `Pesanan harian gagal di ${nameOf(b)}`, no, 'warn', b.spot); else b.orders[b.orders.length - 1].daily = true } }
+    if (sharp && hour === 4 && b.auto) { const { supplier, amount } = b.auto, items = needs(b, supplier, amount); if (sum(items)) { const had = b.orders.length, no = order(g, b, supplier, items); if (no) tell(g, `Pesanan harian gagal di ${nameOf(b)}`, no, 'warn', b.spot); else for (const o of b.orders.slice(had)) o.daily = true } }
     if (g.t >= b.rentDue) rent(g, b)
   }
   if (sharp && hour === CLOSE) evening(g)
@@ -264,7 +273,7 @@ export function open(g: Game, spot: number): string {
   const no = short(g, cost); if (no) return no
   pay(g, 'booth', -LEVELS[0].price); pay(g, 'sewa', -q.rent)
   g.booths.push({
-    spot, level: 0, price: 4000, closed: false, stock: all(100), quality: all(0.7), tools: TOOLS.map(() => ({ wear: 0, broken: false, done: 0 })), hired: false, rating: 3.5, line: [], seen: 0, cup: null, gear: GEAR.map(() => false), orders: [], auto: null,
+    spot, level: 0, price: 4000, closed: false, stock: all(100), quality: all(0.7), tools: TOOLS.map(() => ({ wear: 0, broken: false, done: 0 })), hired: false, rating: 3.5, line: [], seen: 0, cup: null, gear: GEAR.map(() => false), keeper: null, ice: [], orders: [], auto: null,
     promos: [], tired: PROMOS.map(() => 0), rentDue: g.t + 30 * 86400, until: 0, flooded: false, empty: false, spent: LEVELS[0].price, today: { cups: 0, lost: 0, left: 0, sales: 0 }, cups: 0,
   })
   if (g.me < 0) g.me = spot
@@ -288,7 +297,10 @@ export function order(g: Game, b: Booth, supplier: number, items: Stock): string
   const cost = orderCost(supplier, items), no = short(g, cost); if (no) return no
   pay(g, 'bahan', -cost)
   const hour = (g.t / 3600) % 24, wait = hour > 20 ? 29 - hour : hour < 4 ? 5 - hour : 0 // nobody delivers at night
-  b.orders.push({ supplier, items: { ...items }, quality: between(g, q.quality[0], q.quality[1]), at: g.t + (wait + q.hours) * 3600 })
+  const quality = between(g, q.quality[0], q.quality[1]), soon = g.t + (wait + q.hours) * 3600, send = (items: Stock, at: number) => { if (sum(items)) b.orders.push({ supplier, items, quality, at }) }
+  send({ ...items, es: b.ice.length ? 0 : items.es }, soon)
+  // ice in equal parts, each at the first chosen hour the supplier can make
+  b.ice.forEach((h, i) => { const n = b.ice.length, day = Math.floor(soon / 86400) * 86400, at = day + h * 3600; send({ ...all(0), es: Math.floor(((i + 1) * items.es) / n) - Math.floor((i * items.es) / n) }, at < soon ? at + 86400 : at) })
   return ''
 }
 export function setPrice(b: Booth, price: number) { b.price = Math.min(12000, Math.max(2000, Math.round(price / 500) * 500)) }
@@ -319,6 +331,16 @@ export function equip(g: Game, b: Booth, i: number): string {
   const no = short(g, GEAR[i].price); if (no) return no
   pay(g, 'alat', -GEAR[i].price); b.gear[i] = true; b.spent += GEAR[i].price
   return ''
+}
+export function automate(g: Game, b: Booth): string {
+  if (b.keeper) return 'Sudah dipasang.'
+  const no = short(g, KEEPER); if (no) return no
+  pay(g, 'alat', -KEEPER); b.keeper = { open: OPEN, close: CLOSE }; b.spent += KEEPER
+  return ''
+}
+export function setHours(b: Booth, which: 'open' | 'close', by: number) {
+  const k = b.keeper; if (!k) return
+  if (which === 'open') k.open = Math.min(k.close - 1, Math.max(OPEN, k.open + by)); else k.close = Math.max(k.open + 1, Math.min(CLOSE, k.close + by))
 }
 export function upgrade(g: Game, b: Booth): string {
   const next = LEVELS[b.level + 1]

@@ -70,7 +70,7 @@ function card() {
   if (!b) return `${top}${row('Jenis tempat', q.kind[0].toUpperCase() + q.kind.slice(1))}${row('Sewa per bulan', G.rp(q.rent))}${row('Tanah', q.low ? 'Rendah, bisa banjir' : 'Aman dari banjir', q.low ? 'bad' : '')}${row('Untuk dine-in', q.dine ? 'Cukup luas' : 'Terlalu kecil')}${crowd}
     ${row('Paket booth kecil', G.rp(G.LEVELS[0].price))}${row('Bayar sekarang', G.rp(G.LEVELS[0].price + q.rent))}<small>Paket berisi booth, alat, dan bahan untuk 100 cup.${g.booths.length ? ' Booth ini butuh karyawan.' : ''}</small>${btn(`open:${chosen}`, 'Buka booth di sini', 'key')}`
   const why = G.problem(g, b), waiting = G.queue(b), each = G.serving(g, b), room = G.LEVELS[b.level].room
-  return `${top}${row(G.LEVELS[b.level].name, why || (G.openHour(g.t) ? (waiting ? `${waiting} orang antre` : 'Menunggu pembeli') : 'Buka pukul 07.00'), why ? 'bad' : '')}${row('Hari ini', `${num(b.today.cups)} cup, ${few(b.today.sales)}`)}${row('Penilaian', stars(b.rating))}${row('Waktu melayani', `${lasts(each)} per cup`)}${row('Pergi karena antre', `${num(b.today.left)} orang`, b.today.left > Math.max(4, b.today.cups * 0.08) ? 'bad' : '')}
+  return `${top}${row(G.LEVELS[b.level].name, why || (G.openHour(g.t) ? (waiting ? `${waiting} orang antre` : 'Menunggu pembeli') : `Buka pukul ${G.opens(b)}`), why && why !== G.RESTING ? 'bad' : '')}${row('Hari ini', `${num(b.today.cups)} cup, ${few(b.today.sales)}`)}${row('Penilaian', stars(b.rating))}${row('Waktu melayani', `${lasts(each)} per cup`)}${row('Pergi karena antre', `${num(b.today.left)} orang`, b.today.left > Math.max(4, b.today.cups * 0.08) ? 'bad' : '')}
     ${G.ITEMS.map((k) => `<div class="have"><span>${k}</span>${bar(b.stock[k] / Math.min(room, 200), b.stock[k] < 25 ? 'low' : 'water')}<b>${num(Math.floor(b.stock[k]))}</b></div>`).join('')}
     <div class="step"><span>Harga</span>${btn(`price:${b.spot}:-500`, '−', 'mini')}<b>${G.rp(b.price)}</b>${btn(`price:${b.spot}:500`, '+', 'mini')}</div>${crowd}
     <div class="acts">${btn('go:stock', 'Pesan bahan', 'mini')}${btn('go:promo', 'Promosi', 'mini')}${btn('go:booth', 'Atur booth', 'mini')}</div>`
@@ -101,7 +101,7 @@ function draw() {
   fill('hand', `<button class="mode" aria-pressed="${drag.hand}" data-act="hand:on">Geser peta</button><button class="mode" aria-pressed="${!drag.hand}" data-act="hand:off">Putar peta</button>`)
   document.body.classList.toggle('grab', drag.hand)
   $('names').hidden = !world.shown.reservoirs || !intro
-  fill('tags', G.SPOTS.map((q, i) => { const b = G.boothAt(g, i), why = b && (G.problem(g, b) || (G.portions(b) < 25 ? 'stok sedikit' : '')); return `<button ${world.isNear() && i !== chosen ? 'hidden' : ''} class="spot ${b ? 'own' : ''} ${why ? 'bad' : ''} ${i === chosen ? 'on' : ''}" data-act="spot:${i}" aria-label="${q.name}, ${b ? why || 'booth Anda' : `sewa ${G.rp(q.rent)}`}">${b ? `<img src="${icons.booth}" alt="" draggable="false">${num(b.today.cups)} cup${why ? ' !' : ''}` : few(q.rent)}<span class="name">${q.name}</span></button>` }).join(''))
+  fill('tags', G.SPOTS.map((q, i) => { const b = G.boothAt(g, i), state = b ? G.problem(g, b) : '', why = b && ((state !== G.RESTING && state) || (G.portions(b) < 25 ? 'stok sedikit' : '')); return `<button ${world.isNear() && i !== chosen ? 'hidden' : ''} class="spot ${b ? 'own' : ''} ${why ? 'bad' : ''} ${i === chosen ? 'on' : ''}" data-act="spot:${i}" aria-label="${q.name}, ${b ? why || 'booth Anda' : `sewa ${G.rp(q.rent)}`}">${b ? `<img src="${icons.booth}" alt="" draggable="false">${num(b.today.cups)} cup${why ? ' !' : ''}` : few(q.rent)}<span class="name">${q.name}</span></button>` }).join(''))
   $('say').textContent = !tablet.open && performance.now() < messageUntil ? message : ''
 }
 /** A word that rises from a booth and fades. */
@@ -144,16 +144,19 @@ const ACTS: Record<string, (...v: string[]) => void> = {
   see: (v) => { tablet.close(); ACTS.spot(v) },
   pad: () => { if (tablet.open) tablet.close(); else { if (g.news.some((n) => !n.seen)) look.tab = 'news'; tablet.showModal() } },
   tab: (v) => { read(); look.tab = v as Tab; look.sure = ''; $('screen').querySelector('section')!.scrollTop = 0 }, pick: (v) => { look.spot = Number(v); look.sure = ''; empty() },
-  shut: (v) => { const b = at(v); if (b) { b.closed = !b.closed; tell(b.closed ? 'Toko ditutup sampai Anda membukanya lagi.' : G.openHour(g.t) ? 'Toko dibuka.' : 'Toko akan buka pukul 07.00.'); save() } }, me: (v) => { g.me = Number(v); tell(`Anda sekarang menjaga ${G.SPOTS[+v].name}.`) },
+  shut: (v) => { const b = at(v); if (b) { b.closed = !b.closed; tell(b.closed ? 'Toko ditutup sampai Anda membukanya lagi.' : G.openHour(g.t) ? 'Toko dibuka.' : `Toko akan buka pukul ${G.opens(b)}.`); save() } }, me: (v) => { g.me = Number(v); tell(`Anda sekarang menjaga ${G.SPOTS[+v].name}.`) },
   hire: (v) => { const b = at(v); if (b) answer(G.hire(g, b), b.hired ? 'Karyawan mulai bekerja.' : 'Karyawan berhenti.') },
   fix: (v, tool, all) => { const b = at(v); if (b) answer(G.fix(g, b, Number(tool), all === '1'), all === '1' ? 'Alat baru dibeli.' : 'Alat sedang diperbaiki.') },
   equip: (v, i) => { const b = at(v); if (b) answer(G.equip(g, b, Number(i)), `${G.GEAR[+i].name} dipasang.`) },
+  keeper: (v) => { const b = at(v); if (b) answer(G.automate(g, b), 'Buka tutup otomatis dipasang.') },
+  hours: (v, which, by) => { const b = at(v); if (b) G.setHours(b, which as 'open' | 'close', Number(by)) },
+  ice: (v) => { const b = mine(), h = Number(v); b.ice = b.ice.includes(h) ? b.ice.filter((x) => x !== h) : [...b.ice, h].sort((x, y) => x - y) },
   upgrade: (v) => { const b = at(v); if (b) answer(G.upgrade(g, b), 'Booth dibangun dan buka lagi besok.') },
   sell: (v) => { if (look.sure !== `sell:${v}`) { look.sure = `sell:${v}`; return } look.sure = ''; const b = at(v); if (b) { G.sell(g, b); chosen = null; tell('Booth dijual.') } },
   supplier: (v) => { look.cart.supplier = Number(v); const least = G.SUPPLIERS[+v].least; for (const k of G.ITEMS) if (look.cart.items[k]) look.cart.items[k] = Math.max(least, look.cart.items[k]) },
   add: (k, by) => { const now = look.cart.items[k as G.Item], least = G.SUPPLIERS[look.cart.supplier].least, next = now + Number(by); look.cart.items[k as G.Item] = next < least ? (Number(by) > 0 ? least : 0) : next },
   fill: (v) => { look.cart.items = G.needs(mine(), look.cart.supplier, Number(v)) },
-  order: () => { const no = G.order(g, mine(), look.cart.supplier, look.cart.items); answer(no, `Dipesan. Datang pukul ${clock(mine().orders.at(-1)?.at ?? 0)}.`); if (!no) empty() },
+  order: () => { const had = mine().orders.length, no = G.order(g, mine(), look.cart.supplier, look.cart.items); answer(no, `Dipesan. Datang mulai pukul ${clock(Math.min(...mine().orders.slice(had).map((o) => o.at)))}.`); if (!no) empty() },
   auto: (v) => { mine().auto = Number(v) ? { supplier: look.cart.supplier, amount: Number(v) } : null },
   promo: (v) => { const no = G.promote(g, mine(), Number(v)); answer(no, no ? '' : g.news[0].title) }, borrow: () => answer(G.borrow(g), 'Pinjaman diterima.'),
   hand: (v) => { drag.hand = v === 'on' }, layers: () => { choosing = !choosing }, layer: (v) => world.show(v as world.Layer, !world.shown[v as world.Layer]),
